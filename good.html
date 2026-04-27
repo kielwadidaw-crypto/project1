@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Random Text Generator · Bacot API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: #111;
+            border-radius: 32px;
+            border: 1px solid #2a2a2a;
+            padding: 32px 28px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            transition: all 0.2s;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #fff, #aaa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .sub {
+            color: #777;
+            font-size: 0.85rem;
+            margin-bottom: 32px;
+            border-left: 3px solid #444;
+            padding-left: 12px;
+        }
+
+        .card {
+            background: #0c0c0c;
+            border-radius: 24px;
+            padding: 32px 28px;
+            border: 1px solid #252525;
+            margin-bottom: 28px;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .random-text {
+            font-size: 1.6rem;
+            line-height: 1.4;
+            color: #f0f0f0;
+            text-align: center;
+            word-break: break-word;
+            font-weight: 500;
+        }
+
+        .loading {
+            color: #888;
+            font-size: 1.2rem;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dot-pulse {
+            display: inline-flex;
+            gap: 4px;
+        }
+        .dot-pulse span {
+            width: 8px;
+            height: 8px;
+            background: #aaa;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 1.2s infinite ease-in-out;
+        }
+        .dot-pulse span:nth-child(2) { animation-delay: 0.15s; }
+        .dot-pulse span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes pulse {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        .button-group {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            background: #1c1c1c;
+            border: 1px solid #333;
+            padding: 12px 28px;
+            border-radius: 60px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #eee;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        button:hover {
+            background: #2a2a2a;
+            transform: scale(0.96);
+            border-color: #555;
+        }
+
+        button:active {
+            transform: scale(0.94);
+        }
+
+        .copy-btn {
+            background: #252525;
+            border-color: #3a3a3a;
+        }
+
+        .copy-btn:hover {
+            background: #333;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #1f1f1f;
+            color: #ddd;
+            padding: 10px 24px;
+            border-radius: 60px;
+            font-size: 0.85rem;
+            border: 1px solid #444;
+            opacity: 0;
+            transition: opacity 0.2s, transform 0.2s;
+            pointer-events: none;
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        footer {
+            margin-top: 32px;
+            text-align: center;
+            font-size: 0.7rem;
+            color: #555;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        .container {
+            animation: fadeIn 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>✨ Random Text Generator</h1>
+    <div class="sub">by Ell-GPTX · powered by API Bacot Sxtream</div>
+
+    <div class="card" id="textCard">
+        <div class="random-text" id="randomTextDisplay">
+            Klik tombol di bawah untuk generate teks random
+        </div>
+    </div>
+
+    <div class="button-group">
+        <button id="generateBtn">
+            🎲 Generate Random Text
+        </button>
+        <button id="copyBtn" class="copy-btn">
+            📋 Copy Teks
+        </button>
+    </div>
+    <footer>
+        API: api.sxtream.my.id/randomtext/bacot • tebak-tebakan random setiap klik
+    </footer>
+</div>
+
+<div id="toast" class="toast">📋 Teks disalin!</div>
+
+<script>
+    // API Endpoint
+    const API_URL = "https://api.sxtream.my.id/randomtext/bacot";
+    
+    const generateBtn = document.getElementById("generateBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const textDisplay = document.getElementById("randomTextDisplay");
+    const toastEl = document.getElementById("toast");
+    
+    let currentText = "Klik tombol di bawah untuk generate teks random";
+    
+    // Fungsi show toast notifikasi
+    function showToast(message = "📋 Teks disalin!") {
+        toastEl.textContent = message;
+        toastEl.classList.add("show");
+        setTimeout(() => {
+            toastEl.classList.remove("show");
+        }, 2000);
+    }
+    
+    // Fungsi loading animation
+    function setLoading(isLoading) {
+        if (isLoading) {
+            textDisplay.innerHTML = `<div class="loading">
+                <span>Memuat teks random</span>
+                <div class="dot-pulse"><span></span><span></span><span></span></div>
+            </div>`;
+            generateBtn.disabled = true;
+            generateBtn.style.opacity = "0.6";
+            generateBtn.style.cursor = "wait";
+        } else {
+            generateBtn.disabled = false;
+            generateBtn.style.opacity = "1";
+            generateBtn.style.cursor = "pointer";
+        }
+    }
+    
+    // Ambil teks random dari API
+    async function fetchRandomText() {
+        setLoading(true);
+        try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            
+            const response = await fetch(API_URL, {
+                method: "GET",
+                signal: controller.signal,
+                headers: {
+                    "Accept": "application/json"
+                }
+            });
+            
+            clearTimeout(timeoutId);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const data = await response.json();
+            
+            // Cek struktur respon API: { success: true, data: "teks random" }
+            if (data && data.success === true && data.data) {
+                currentText = data.data;
+                textDisplay.innerHTML = `<span style="display:inline-block; animation: fadeIn 0.2s;">${escapeHtml(currentText)}</span>`;
+            } 
+            else if (data && typeof data.data === "string") {
+                currentText = data.data;
+                textDisplay.innerHTML = `<span style="display:inline-block; animation: fadeIn 0.2s;">${escapeHtml(currentText)}</span>`;
+            }
+            else if (typeof data === "string") {
+                currentText = data;
+                textDisplay.innerHTML = `<span style="display:inline-block; animation: fadeIn 0.2s;">${escapeHtml(currentText)}</span>`;
+            }
+            else {
+                throw new Error("Format response tidak dikenali");
+            }
+            
+        } catch (error) {
+            console.error("Error fetching random text:", error);
+            let errorMessage = "Gagal mengambil teks. ";
+            if (error.name === "AbortError") {
+                errorMessage += "Timeout, coba lagi.";
+            } else {
+                errorMessage += error.message;
+            }
+            currentText = errorMessage;
+            textDisplay.innerHTML = `<span style="color: #ff8888;">⚠️ ${escapeHtml(errorMessage)}</span>`;
+            showToast("❌ Gagal generate teks");
+        } finally {
+            setLoading(false);
+        }
+    }
+    
+    // Copy teks ke clipboard
+    async function copyToClipboard() {
+        if (!currentText || currentText.includes("Gagal") || currentText.includes("Klik tombol")) {
+            showToast("⚠️ Tidak ada teks untuk disalin");
+            return;
+        }
+        
+        try {
+            await navigator.clipboard.writeText(currentText);
+            showToast("✅ Teks berhasil disalin!");
+        } catch (err) {
+            console.error("Copy failed:", err);
+            // fallback
+            const textarea = document.createElement("textarea");
+            textarea.value = currentText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand("copy");
+            document.body.removeChild(textarea);
+            showToast("📋 Teks disalin (manual)");
+        }
+    }
+    
+    // Helper escape HTML
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+    
+    // Event Listeners
+    generateBtn.addEventListener("click", fetchRandomText);
+    copyBtn.addEventListener("click", copyToClipboard);
+    
+    // Optional: generate random text pertama kali saat halaman dimuat
+    setTimeout(() => {
+        fetchRandomText();
+    }, 300);
+</script>
+</body>
+</html>
